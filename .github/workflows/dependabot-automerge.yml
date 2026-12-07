@@ -1,0 +1,91 @@
+name: Prepare and merge Dependabot updates
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  prepare-and-merge:
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check for Dependabot write token
+        env:
+          DEPENDABOT_AUTOMERGE_TOKEN: ${{ secrets.DEPENDABOT_AUTOMERGE_TOKEN }}
+        run: |
+          if [ -z "$DEPENDABOT_AUTOMERGE_TOKEN" ]; then
+            echo "Configure DEPENDABOT_AUTOMERGE_TOKEN as a Dependabot secret with contents, issues, and pull requests write access."
+            exit 1
+          fi
+
+      - name: Check out Dependabot branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check out trusted workflow helper
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: .workflow-base
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+
+      - name: Bump Venafi version and refresh lockfile
+        id: prepare
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          python .workflow-base/.github/scripts/dependabot_update.py
+          if [ "$(git diff --name-only -- pyproject.toml uv.lock | wc -l | tr -d ' ')" -gt 0 ]; then
+            uv lock --no-upgrade
+          fi
+
+      - name: Commit generated version and release-note changes
+        env:
+          GH_TOKEN: ${{ secrets.DEPENDABOT_AUTOMERGE_TOKEN }}
+          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pyproject.toml uv.lock release_notes/unreleased.md
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(deps): update Venafi package metadata [skip ci]"
+            gh auth setup-git
+            git push origin "HEAD:$PR_BRANCH"
+          fi
+
+      - name: Mark updates that need engineer review
+        if: steps.prepare.outputs.risk == 'important'
+        env:
+          GH_TOKEN: ${{ secrets.DEPENDABOT_AUTOMERGE_TOKEN }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          gh label create "needs-engineer-review" \
+            --color "FFA500" \
+            --description "Runtime or major dependency update; engineer approval required" \
+            --force
+          gh pr edit "$PR_URL" --add-label "needs-engineer-review"
+          echo "Runtime or major update detected. This PR is labeled for engineer review and will not be auto-merged."
+
+      - name: Enable auto-merge for low-risk updates
+        if: steps.prepare.outputs.risk == 'low'
+        env:
+          GH_TOKEN: ${{ secrets.DEPENDABOT_AUTOMERGE_TOKEN }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: gh pr merge --auto --merge "$PR_URL"
