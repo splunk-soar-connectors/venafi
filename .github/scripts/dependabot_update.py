@@ -5,28 +5,18 @@ from __future__ import annotations
 
 import os
 import re
-import subprocess
 import tomllib
 from pathlib import Path
 
 
 ROOT = Path.cwd()
+BASE_ROOT = ROOT / ".workflow-base"
 
 
-def git(*args: str, check: bool = True) -> str:
-    result = subprocess.run(
-        ["git", *args],
-        cwd=ROOT,
-        check=check,
-        capture_output=True,
-        text=True,
-    )
-    return result.stdout.strip()
-
-
-def toml_at_base(path: str, base_sha: str) -> dict:
-    contents = git("show", f"{base_sha}:{path}")
-    return tomllib.loads(contents)
+def toml_at_base(path: str) -> dict:
+    if path not in {"pyproject.toml", "uv.lock"}:
+        raise ValueError(f"Unsupported base file: {path}")
+    return tomllib.loads((BASE_ROOT / path).read_text())
 
 
 def lock_packages(lock: dict) -> dict[str, list[dict]]:
@@ -43,14 +33,20 @@ def runtime_package_names(lock: dict) -> set[str]:
         raise RuntimeError("uv.lock does not contain the Venafi project package")
 
     reachable: set[str] = set()
-    pending = [dependency["name"] for root in roots for dependency in root.get("dependencies", [])]
+    pending = [
+        dependency["name"]
+        for root in roots
+        for dependency in root.get("dependencies", [])
+    ]
     while pending:
         name = pending.pop()
         if name in reachable:
             continue
         reachable.add(name)
         for package in packages.get(name, []):
-            pending.extend(dependency["name"] for dependency in package.get("dependencies", []))
+            pending.extend(
+                dependency["name"] for dependency in package.get("dependencies", [])
+            )
     return reachable
 
 
@@ -82,7 +78,9 @@ def set_project_version(path: Path, version: str) -> None:
     path.write_text(updated)
 
 
-def changed_packages(base_lock: dict, head_lock: dict) -> dict[str, tuple[tuple[str, ...], tuple[str, ...]]]:
+def changed_packages(
+    base_lock: dict, head_lock: dict
+) -> dict[str, tuple[tuple[str, ...], tuple[str, ...]]]:
     before = package_versions(base_lock)
     after = package_versions(head_lock)
     changed = {}
@@ -93,21 +91,30 @@ def changed_packages(base_lock: dict, head_lock: dict) -> dict[str, tuple[tuple[
     return changed
 
 
-def has_major_change(changed: dict[str, tuple[tuple[str, ...], tuple[str, ...]]]) -> bool:
+def has_major_change(
+    changed: dict[str, tuple[tuple[str, ...], tuple[str, ...]]],
+) -> bool:
     for old_versions, new_versions in changed.values():
-        old_majors = {match.group(1) for version in old_versions if (match := re.match(r"^v?(\d+)", version))}
-        new_majors = {match.group(1) for version in new_versions if (match := re.match(r"^v?(\d+)", version))}
+        old_majors = {
+            match.group(1)
+            for version in old_versions
+            if (match := re.match(r"^v?(\d+)", version))
+        }
+        new_majors = {
+            match.group(1)
+            for version in new_versions
+            if (match := re.match(r"^v?(\d+)", version))
+        }
         if old_majors and new_majors and old_majors != new_majors:
             return True
     return False
 
 
 def main() -> None:
-    base_sha = os.environ["BASE_SHA"]
     pr_number = os.environ["PR_NUMBER"]
-    base_project = toml_at_base("pyproject.toml", base_sha)["project"]
+    base_project = toml_at_base("pyproject.toml")["project"]
     head_project = tomllib.loads(Path("pyproject.toml").read_text())["project"]
-    base_lock = toml_at_base("uv.lock", base_sha)
+    base_lock = toml_at_base("uv.lock")
     head_lock = tomllib.loads(Path("uv.lock").read_text())
 
     base_requirements = sorted(base_project.get("dependencies", []))
@@ -148,7 +155,9 @@ def main() -> None:
         notes = notes_path.read_text().rstrip()
         marker = f"<!-- dependabot-pr-{pr_number} -->"
         if marker not in notes:
-            notes_path.write_text(f"{notes}\n\n{marker}\n* Update Python dependencies: {description}.\n")
+            notes_path.write_text(
+                f"{notes}\n\n{marker}\n* Update Python dependencies: {description}.\n"
+            )
 
     risk = "important" if important else "low"
     summary = ", ".join(changed) if changed else "no Python package version changes"

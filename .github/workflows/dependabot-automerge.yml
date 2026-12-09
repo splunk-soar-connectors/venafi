@@ -47,7 +47,6 @@ jobs:
       - name: Bump Venafi version and refresh lockfile
         id: prepare
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
