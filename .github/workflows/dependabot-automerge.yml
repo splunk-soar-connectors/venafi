@@ -13,6 +13,24 @@ jobs:
     if: github.event.pull_request.user.login == 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
+      # Set the repository variable DEPENDABOT_AUTOMERGE_MODE to
+      # "risk-based" to enable low-risk auto-merging. The default is review-all.
+      - name: Validate Dependabot merge mode
+        id: mode
+        env:
+          DEPENDABOT_AUTOMERGE_MODE: ${{ vars.DEPENDABOT_AUTOMERGE_MODE || 'review-all' }}
+        run: |
+          case "$DEPENDABOT_AUTOMERGE_MODE" in
+            review-all|risk-based)
+              echo "value=$DEPENDABOT_AUTOMERGE_MODE" >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "Unsupported DEPENDABOT_AUTOMERGE_MODE: $DEPENDABOT_AUTOMERGE_MODE"
+              echo "Use 'review-all' or 'risk-based'."
+              exit 1
+              ;;
+          esac
+
       - name: Check for Dependabot write token
         env:
           DEPENDABOT_AUTOMERGE_TOKEN: ${{ secrets.DEPENDABOT_AUTOMERGE_TOKEN }}
@@ -69,21 +87,34 @@ jobs:
             git push origin "HEAD:$PR_BRANCH"
           fi
 
+      - name: Disable auto-merge for updates requiring review
+        if: steps.prepare.outputs.risk == 'important' || steps.mode.outputs.value == 'review-all'
+        env:
+          GH_TOKEN: ${{ secrets.DEPENDABOT_AUTOMERGE_TOKEN }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          if [ "$(gh pr view "$PR_URL" --json autoMergeRequest --jq '.autoMergeRequest != null')" = "true" ]; then
+            gh pr merge "$PR_URL" --disable-auto
+            echo "Disabled existing auto-merge for this PR."
+          else
+            echo "No existing auto-merge request to disable."
+          fi
+
       - name: Mark updates that need engineer review
-        if: steps.prepare.outputs.risk == 'important'
+        if: steps.prepare.outputs.risk == 'important' || steps.mode.outputs.value == 'review-all'
         env:
           GH_TOKEN: ${{ secrets.DEPENDABOT_AUTOMERGE_TOKEN }}
           PR_URL: ${{ github.event.pull_request.html_url }}
         run: |
           gh label create "needs-engineer-review" \
             --color "FFA500" \
-            --description "Runtime or major dependency update; engineer approval required" \
+            --description "Dependabot update requires engineer review" \
             --force
           gh pr edit "$PR_URL" --add-label "needs-engineer-review"
-          echo "Runtime or major update detected. This PR is labeled for engineer review and will not be auto-merged."
+          echo "Dependabot update requires engineer review; auto-merge is disabled for this PR."
 
       - name: Enable auto-merge for low-risk updates
-        if: steps.prepare.outputs.risk == 'low'
+        if: steps.prepare.outputs.risk == 'low' && steps.mode.outputs.value == 'risk-based'
         env:
           GH_TOKEN: ${{ secrets.DEPENDABOT_AUTOMERGE_TOKEN }}
           PR_URL: ${{ github.event.pull_request.html_url }}
