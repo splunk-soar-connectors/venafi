@@ -1,0 +1,22 @@
+version: 2
+updates:
+  # Keep Python updates grouped so one weekly update set produces one app
+  # version bump and one release note. The workflow distinguishes runtime
+  # package changes (manual review) from development-only changes (auto-merge).
+  - package-ecosystem: uv
+    directory: "/"
+    schedule:
+      interval: weekly
+    groups:
+      dependencies:
+        patterns:
+          - "*"
+    commit-message:
+      prefix: "fix(deps)"
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "chore(ci)"
