@@ -78,7 +78,7 @@ def version_bump(version: str) -> str:
     return f"{major}.{minor}.{patch + 1}"
 
 
-def set_project_version(path: Path, version: str) -> None:
+def  set_project_version(path: Path, version: str) -> None:
     contents = path.read_text()
     updated, count = re.subn(
         r'(?m)^version\s*=\s*"[^"]+"$',
@@ -170,6 +170,14 @@ def main() -> None:
         if marker not in notes:
             notes_path.write_text(
                 f"{notes}\n\n{marker}\n* Update Python dependencies: {description}.\n"
+            )
+    else:
+        notes_path = Path("release_notes/unreleased.md")
+        notes = notes_path.read_text().rstrip()
+        marker = f"<!-- dependabot-pr-{pr_number} -->"
+        if marker not in notes:
+            notes_path.write_text(
+                f"{notes}\n\n{marker}\n* Update GitHub Actions dependencies.\n"
             )
 
     risk = "important" if important else "low"
