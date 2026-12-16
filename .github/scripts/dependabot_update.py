@@ -78,7 +78,7 @@ def version_bump(version: str) -> str:
     return f"{major}.{minor}.{patch + 1}"
 
 
-def  set_project_version(path: Path, version: str) -> None:
+def set_project_version(path: Path, version: str) -> None:
     contents = path.read_text()
     updated, count = re.subn(
         r'(?m)^version\s*=\s*"[^"]+"$',
