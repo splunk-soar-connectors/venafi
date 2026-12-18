@@ -70,27 +70,6 @@ def package_versions(lock: dict) -> dict[str, tuple[str, ...]]:
     }
 
 
-def version_bump(version: str) -> str:
-    match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", version)
-    if not match:
-        raise RuntimeError(f"Expected a stable three-part app version, got {version!r}")
-    major, minor, patch = (int(part) for part in match.groups())
-    return f"{major}.{minor}.{patch + 1}"
-
-
-def set_project_version(path: Path, version: str) -> None:
-    contents = path.read_text()
-    updated, count = re.subn(
-        r'(?m)^version\s*=\s*"[^"]+"$',
-        f'version = "{version}"',
-        contents,
-        count=1,
-    )
-    if count != 1:
-        raise RuntimeError("Could not find [project].version in pyproject.toml")
-    path.write_text(updated)
-
-
 def changed_packages(
     base_lock: dict, head_lock: dict
 ) -> dict[str, tuple[tuple[str, ...], tuple[str, ...]]]:
@@ -151,18 +130,14 @@ def main() -> None:
     )
 
     if updates_uv:
-        base_version = base_project["version"]
-        current_version = head_project["version"]
-        if current_version == base_version:
-            current_version = version_bump(base_version)
-            set_project_version(Path("pyproject.toml"), current_version)
-
         details = []
         for name, (old, new) in changed.items():
             if old and new:
                 details.append(f"{name} {', '.join(old)} → {', '.join(new)}")
             elif new:
                 details.append(f"add {name} {', '.join(new)}")
+            else:
+                details.append(f"remove {name} {', '.join(old)}")
         description = "; ".join(details) or pr_title or "Update Python dependencies"
         notes_path = Path("release_notes/unreleased.md")
         notes = notes_path.read_text().rstrip()
@@ -176,8 +151,10 @@ def main() -> None:
         notes = notes_path.read_text().rstrip()
         marker = f"<!-- dependabot-pr-{pr_number} -->"
         if marker not in notes:
+            description = pr_title or "Update GitHub Actions dependencies"
             notes_path.write_text(
-                f"{notes}\n\n{marker}\n* Update GitHub Actions dependencies.\n"
+                f"{notes}\n\n{marker}\n"
+                f"* Update GitHub Actions dependencies: {description}.\n"
             )
 
     risk = "important" if important else "low"
