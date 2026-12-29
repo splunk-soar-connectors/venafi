@@ -40,9 +40,7 @@ class ListPoliciesOutput(PermissiveActionOutput):
             "{TESTe447-74f4-4c8a-8972-62aff3b2fee3}{EXAMPLE63f4-0bfc-468a-b41f-d8fa477bd1c0}{EXAMPLEaa0-1de7-4be4-bfe8-fbcb7e948502}{TESTbb4b-1cde-4d48-9684-a04effa3be7f}"
         ]
     )
-    GUID: str | None = OutputField(
-        example_values=["{TESTbb4b-1cde-4d48-9684-a04effa3be7f}"]
-    )
+    GUID: str | None = OutputField(example_values=["{TESTbb4b-1cde-4d48-9684-a04effa3be7f}"])
     Id: int | None = OutputField(example_values=[2139])
     Parent: str | None = OutputField(example_values=["\\VED\\Policy\\Certificates"])
     Revision: int | None = OutputField(example_values=[636747885144784172])
@@ -58,22 +56,16 @@ def _request_policies(asset: Asset, data: dict) -> object:
                 response = client.post(VENAFI_LIST_POLICIES_URI, json=data)
         response.raise_for_status()
     except httpx.HTTPStatusError as error:
-        raise ActionFailure(
-            f"Failed to list policies: {error_message(error.response)}"
-        ) from None
+        raise ActionFailure(f"Failed to list policies: {error_message(error.response)}") from None
     except httpx.HTTPError as error:
         raise ActionFailure(f"Failed to list policies: {error}") from None
     try:
         return response.json()
     except ValueError:
-        raise ActionFailure(
-            "Failed to list policies: Venafi returned invalid JSON"
-        ) from None
+        raise ActionFailure("Failed to list policies: Venafi returned invalid JSON") from None
 
 
-def list_policies(
-    params: Params, soar: SOARClient, asset: Asset
-) -> list[ListPoliciesOutput]:
+def list_policies(params: Params, soar: SOARClient, asset: Asset) -> list[ListPoliciesOutput]:
     data = {"Class": "Policy", "ObjectDN": "\\VED\\Policy", "Recursive": 1}
     response = _request_policies(asset, data)
 

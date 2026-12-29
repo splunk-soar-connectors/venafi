@@ -58,15 +58,11 @@ class GetCertificateParams(Params):
         description="If the IncludePrivateKey value is true, you must create a password. Password must be 12 characters and comprised of at least 3 of the following: uppercase alphabetic letters, lowercase alphabetic letters, numeric characters, special characters",
         sensitive=True,
     )
-    root_first_order: bool | None = Param(
-        description="The order of the certificate chain to trust"
-    )
+    root_first_order: bool | None = Param(description="The order of the certificate chain to trust")
 
 
 class GetCertificateOutput(ActionOutput):
-    name: str | None = OutputField(
-        column_name="Certificate", example_values=["pge.com.cer"]
-    )
+    name: str | None = OutputField(column_name="Certificate", example_values=["pge.com.cer"])
     vault_id: str | None = OutputField(
         cef_types=["sha1", "vault id"],
         column_name="Vault ID",
@@ -87,16 +83,12 @@ def _file_name_from_headers(response: httpx.Response) -> str:
     return disposition.split('"')[1] if '"' in disposition else "certificate"
 
 
-def _download_certificate_to_file(
-    asset: Asset, query: dict, dest_path: str
-) -> tuple[str, int]:
+def _download_certificate_to_file(asset: Asset, query: dict, dest_path: str) -> tuple[str, int]:
     for attempt, refresh in enumerate((False, True)):
         try:
             with (
                 get_authenticated_client(asset, refresh_token=refresh) as client,
-                client.stream(
-                    "GET", VENAFI_GET_CERTIFICATE_URI, params=query
-                ) as response,
+                client.stream("GET", VENAFI_GET_CERTIFICATE_URI, params=query) as response,
             ):
                 if response.status_code == 401 and attempt == 0:
                     continue
@@ -119,9 +111,7 @@ def _download_certificate_to_file(
         except httpx.HTTPError as error:
             raise ActionFailure(f"Failed to download certificate: {error}") from None
         except OSError as error:
-            raise ActionFailure(
-                f"Failed to write certificate to disk: {error}"
-            ) from None
+            raise ActionFailure(f"Failed to write certificate to disk: {error}") from None
     raise ActionFailure("Failed to download certificate: authentication failed (401)")
 
 
@@ -154,17 +144,13 @@ def get_certificate(
                 f"Failed to store certificate in the vault: {type(e).__name__}: {e}"
             ) from e
         if not vault_id:
-            raise ActionFailure(
-                "Vault did not return an attachment id for the certificate"
-            )
+            raise ActionFailure("Vault did not return an attachment id for the certificate")
     finally:
         with contextlib.suppress(OSError):
             Path(tmp_path).unlink()
 
     soar.set_summary(
-        GetCertificateSummary(
-            status="Successfully retrieved certificate and added to the vault"
-        )
+        GetCertificateSummary(status="Successfully retrieved certificate and added to the vault")
     )
     soar.set_message("Successfully retrieved certificate and added to the vault")
     return GetCertificateOutput(name=file_name, size=size, vault_id=vault_id)

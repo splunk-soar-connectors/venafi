@@ -46,20 +46,14 @@ def runtime_package_names(lock: dict) -> set[str]:
         raise RuntimeError("uv.lock does not contain the Venafi project package")
 
     reachable: set[str] = set()
-    pending = [
-        dependency["name"]
-        for root in roots
-        for dependency in root.get("dependencies", [])
-    ]
+    pending = [dependency["name"] for root in roots for dependency in root.get("dependencies", [])]
     while pending:
         name = pending.pop()
         if name in reachable:
             continue
         reachable.add(name)
         for package in packages.get(name, []):
-            pending.extend(
-                dependency["name"] for dependency in package.get("dependencies", [])
-            )
+            pending.extend(dependency["name"] for dependency in package.get("dependencies", []))
     return reachable
 
 
@@ -88,14 +82,10 @@ def has_major_change(
 ) -> bool:
     for old_versions, new_versions in changed.values():
         old_majors = {
-            match.group(1)
-            for version in old_versions
-            if (match := re.match(r"^v?(\d+)", version))
+            match.group(1) for version in old_versions if (match := re.match(r"^v?(\d+)", version))
         }
         new_majors = {
-            match.group(1)
-            for version in new_versions
-            if (match := re.match(r"^v?(\d+)", version))
+            match.group(1) for version in new_versions if (match := re.match(r"^v?(\d+)", version))
         }
         if old_majors and new_majors and old_majors != new_majors:
             return True
@@ -153,8 +143,7 @@ def main() -> None:
         if marker not in notes:
             description = pr_title or "Update GitHub Actions dependencies"
             notes_path.write_text(
-                f"{notes}\n\n{marker}\n"
-                f"* Update GitHub Actions dependencies: {description}.\n"
+                f"{notes}\n\n{marker}\n* Update GitHub Actions dependencies: {description}.\n"
             )
 
     risk = "important" if important else "low"

@@ -117,8 +117,7 @@ def http_action(
         else:
             if not isinstance(parsed, dict):
                 raise ActionFailure(
-                    "The 'query_parameters' parameter must be a JSON object "
-                    "or a raw query string"
+                    "The 'query_parameters' parameter must be a JSON object or a raw query string"
                 )
             query_params = parsed
 
@@ -131,8 +130,6 @@ def http_action(
 
     timeout = params.timeout or VENAFI_DEFAULT_TIMEOUT
 
-    response = _send_request(
-        asset, params, endpoint, user_headers, query_params, body, timeout
-    )
+    response = _send_request(asset, params, endpoint, user_headers, query_params, body, timeout)
 
     return VenafiMakeRequestOutput.from_response(response)

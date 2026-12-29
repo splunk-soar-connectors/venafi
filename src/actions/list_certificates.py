@@ -42,9 +42,7 @@ class ListCertificatesParams(Params):
         primary=True,
         cef_types=["domain", "url"],
     )
-    key_algorithm: str | None = Param(
-        description="Algorithm for public key of Certificate"
-    )
+    key_algorithm: str | None = Param(description="Algorithm for public key of Certificate")
     key_size: float | None = Param(description="Public key size of Certificate")
     key_size_greater: float | None = Param(
         description="Find certificates with a key size greater than the specified value"
@@ -53,12 +51,8 @@ class ListCertificatesParams(Params):
         description="Find certificates with a key size less than the specified value"
     )
     city: str | None = Param(description="Locality/City attribute of Certificate")
-    organization: str | None = Param(
-        description="Organization attribute of Certificate"
-    )
-    organization_unit: str | None = Param(
-        description="Organization unit attribute of Certificate"
-    )
+    organization: str | None = Param(description="Organization attribute of Certificate")
+    organization_unit: str | None = Param(description="Organization unit attribute of Certificate")
     state: str | None = Param(description="State/Province attribute of Certificate")
     san_dns: str | None = Param(
         description="Subject Alternative Name (SAN) Distinguished Name Server (DNS) attribute of Certificate",
@@ -86,9 +80,7 @@ class ListCertificatesParams(Params):
         cef_types=["url"],
     )
     serial: str | None = Param(description="Serial number attribute of Certificate")
-    signature_algorithm: str | None = Param(
-        description="Algorithm used to sign the Certificate"
-    )
+    signature_algorithm: str | None = Param(description="Algorithm used to sign the Certificate")
     thumbprint: str | None = Param(
         description="SHA-1 thumbprint of the Certificate",
         primary=True,
@@ -110,9 +102,7 @@ class ListCertificatesParams(Params):
 
 class SansOutput(PermissiveActionOutput):
     DNS: list[str] | None = OutputField(example_values=["CSR1"])
-    Email: list[str] | None = OutputField(
-        cef_types=["email"], example_values=["test@123.com"]
-    )
+    Email: list[str] | None = OutputField(cef_types=["email"], example_values=["test@123.com"])
 
 
 class X509Output(PermissiveActionOutput):
@@ -128,29 +118,21 @@ class X509Output(PermissiveActionOutput):
 
 class LinksOutput(PermissiveActionOutput):
     Details: str | None = OutputField(
-        example_values=[
-            "/vedsdk/certificates/%TEST5827f9-938f-42fe-a1a6-475afdc51448%7d"
-        ]
+        example_values=["/vedsdk/certificates/%TEST5827f9-938f-42fe-a1a6-475afdc51448%7d"]
     )
 
 
 class ListCertificatesOutput(PermissiveActionOutput):
     # Name/DN are declared first (in this order) so the table columns render as
     # Certificate (0) then Distinguished Name (1), matching the classic app.
-    Name: str | None = OutputField(
-        column_name="Certificate", example_values=["example.test.com"]
-    )
+    Name: str | None = OutputField(column_name="Certificate", example_values=["example.test.com"])
     DN: str | None = OutputField(
         cef_types=["venafi certificate dn"],
         column_name="Distinguished Name",
-        example_values=[
-            "\\VED\\Policy\\Certificates\\test\\Venafi Generated\\example.venafi.com"
-        ],
+        example_values=["\\VED\\Policy\\Certificates\\test\\Venafi Generated\\example.venafi.com"],
     )
     CreatedOn: str | None = OutputField(example_values=["2018-10-26T15:30:01.6903192Z"])
-    Guid: str | None = OutputField(
-        example_values=["{TEST27f9-938f-42fe-a1a6-475afdc5TEST}"]
-    )
+    Guid: str | None = OutputField(example_values=["{TEST27f9-938f-42fe-a1a6-475afdc5TEST}"])
     ParentDn: str | None = OutputField(
         example_values=["\\VED\\Policy\\Certificates\\test\\Venafi Generated"]
     )
@@ -176,9 +158,7 @@ def _request_certificates(asset: Asset, query: dict) -> object:
     try:
         return response.json()
     except ValueError:
-        raise ActionFailure(
-            "Failed to list certificates: Venafi returned invalid JSON"
-        ) from None
+        raise ActionFailure("Failed to list certificates: Venafi returned invalid JSON") from None
 
 
 def list_certificates(
@@ -204,12 +184,8 @@ def list_certificates(
 
     response = _request_certificates(asset, query)
 
-    if not isinstance(response, dict) or not isinstance(
-        response.get("Certificates"), list
-    ):
-        raise ActionFailure(
-            "Unexpected response from Venafi: missing 'Certificates' list"
-        )
+    if not isinstance(response, dict) or not isinstance(response.get("Certificates"), list):
+        raise ActionFailure("Unexpected response from Venafi: missing 'Certificates' list")
     certificates = response["Certificates"]
     soar.set_summary(ListCertificatesSummary(num_certificates=len(certificates)))
     soar.set_message(f"Successfully retrieved {len(certificates)} certificates")

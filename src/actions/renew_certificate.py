@@ -28,12 +28,8 @@ class RenewCertificateParams(Params):
         primary=True,
         cef_types=["venafi certificate dn"],
     )
-    pkcs10: str | None = Param(
-        description="The PKCS10 formatted CSR to use for the renewal"
-    )
-    reenable: bool | None = Param(
-        description="Option to renew a previously disabled certificate"
-    )
+    pkcs10: str | None = Param(description="The PKCS10 formatted CSR to use for the renewal")
+    reenable: bool | None = Param(description="Option to renew a previously disabled certificate")
 
 
 class RenewCertificateOutput(ActionOutput):
@@ -61,9 +57,7 @@ def _request_renew_certificate(asset: Asset, data: dict) -> object:
     try:
         return response.json()
     except ValueError:
-        raise ActionFailure(
-            "Failed to renew certificate: Venafi returned invalid JSON"
-        ) from None
+        raise ActionFailure("Failed to renew certificate: Venafi returned invalid JSON") from None
 
 
 def renew_certificate(

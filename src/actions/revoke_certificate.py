@@ -37,9 +37,7 @@ class RevokeCertificateParams(Params):
         description="The reason for revocation of the certificate. 0: None, 1: User key compromised, 2: CA key compromised, 3: User changed affiliation, 4: Certificate superseded, 5: Original use no longer valid",
         value_list=["0", "1", "2", "3", "4", "5"],
     )
-    comments: str | None = Param(
-        description="Details about why the certificate is being revoked"
-    )
+    comments: str | None = Param(description="Details about why the certificate is being revoked")
     disable: bool | None = Param(
         description="The setting to manage the certificate upon revocation. If true, the certificate is disabled and no new certificate may replace it. If false, the certificate is allowed to be replaced by a new certificate"
     )
@@ -77,18 +75,14 @@ def _request_revocation(asset: Asset, data: dict) -> object:
     try:
         return response.json()
     except ValueError:
-        raise ActionFailure(
-            "Failed to revoke certificate: Venafi returned invalid JSON"
-        ) from None
+        raise ActionFailure("Failed to revoke certificate: Venafi returned invalid JSON") from None
 
 
 def revoke_certificate(
     params: RevokeCertificateParams, soar: SOARClient, asset: Asset
 ) -> RevokeCertificateOutput:
     if not (params.certificate_dn or params.thumbprint):
-        raise ActionFailure(
-            "Error: Must pass in either CertificateDN or Thumbprint parameter"
-        )
+        raise ActionFailure("Error: Must pass in either CertificateDN or Thumbprint parameter")
 
     if params.reason is not None and params.reason != int(params.reason):
         raise ActionFailure("'reason' must be a whole number")
@@ -111,9 +105,7 @@ def revoke_certificate(
         )
         raise ActionFailure(f"Failed to revoke certificate. Server response: {error}")
 
-    soar.set_summary(
-        RevokeCertificateSummary(status="Successfully revoked certificate")
-    )
+    soar.set_summary(RevokeCertificateSummary(status="Successfully revoked certificate"))
     soar.set_message("Successfully revoked certificate")
     return RevokeCertificateOutput(
         Requested=response.get("Requested"),

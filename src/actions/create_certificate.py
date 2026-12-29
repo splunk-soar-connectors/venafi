@@ -49,9 +49,7 @@ class CreateCertificateParams(Params):
     contacts: str | None = Param(
         description="An array of one or more identities for users or groups who receive notifications about events pertaining to the object"
     )
-    country: str | None = Param(
-        description="The Country field for the certificate Subject DN"
-    )
+    country: str | None = Param(description="The Country field for the certificate Subject DN")
     created_by: str | None = Param(
         description="The setting to identify the object that initiated enrollment or provisioning changes"
     )
@@ -69,22 +67,16 @@ class CreateCertificateParams(Params):
     key_algorithm: str | None = Param(
         description="Algorithm for public key of Certificate", value_list=["RSA", "ECC"]
     )
-    key_bit_size: int | None = Param(
-        description="The number of bits to allow for key generation"
-    )
+    key_bit_size: int | None = Param(description="The number of bits to allow for key generation")
     management_type: str | None = Param(
         description="The level of management that Trust Protection Platform applies to the certificate",
         value_list=["Enrollment", "Provisioning", "Monitoring", "Unassigned"],
     )
-    organization: str | None = Param(
-        description="Organization attribute of the certificate"
-    )
+    organization: str | None = Param(description="Organization attribute of the certificate")
     organizational_unit: str | None = Param(
         description="Organizational unit attribute of the certificate"
     )
-    pkcs10: str | None = Param(
-        description="The PKCS10 formatted CSR for the certificate"
-    )
+    pkcs10: str | None = Param(description="The PKCS10 formatted CSR for the certificate")
     reenable: bool | None = Param(
         description="Option to renew a previously disabled certificate", default=False
     )
@@ -102,9 +94,7 @@ class CreateCertificateOutput(ActionOutput):
         cef_types=["venafi certificate dn"],
         example_values=["\\VED\\Policy\\Certificates\\test\\test.com"],
     )
-    Guid: str | None = OutputField(
-        example_values=["TEST6419-8615-40ce-b556-63EXAMPLEe833b"]
-    )
+    Guid: str | None = OutputField(example_values=["TEST6419-8615-40ce-b556-63EXAMPLEe833b"])
 
 
 class CreateCertificateSummary(ActionOutput):
@@ -128,9 +118,7 @@ def _request_create_certificate(asset: Asset, data: dict) -> object:
     try:
         return response.json()
     except ValueError:
-        raise ActionFailure(
-            "Failed to create certificate: Venafi returned invalid JSON"
-        ) from None
+        raise ActionFailure("Failed to create certificate: Venafi returned invalid JSON") from None
 
 
 def _parse_json_array(raw: str | None, field_name: str) -> list:
@@ -169,9 +157,7 @@ def create_certificate(
         "ManagementType": params.management_type,
         "PolicyDN": params.policy_dn,
         "Subject": params.subject,
-        "SubjectAltNames": _parse_json_array(
-            params.subject_alt_names, "subject alt names"
-        ),
+        "SubjectAltNames": _parse_json_array(params.subject_alt_names, "subject alt names"),
         "ObjectName": params.object_name,
         "Organization": params.organization,
         "OrganizationalUnit": params.organizational_unit,
@@ -183,11 +169,7 @@ def create_certificate(
 
     response = _request_create_certificate(asset, data)
 
-    if (
-        not isinstance(response, dict)
-        or response.get("Error")
-        or not response.get("CertificateDN")
-    ):
+    if not isinstance(response, dict) or response.get("Error") or not response.get("CertificateDN"):
         error = (
             response.get("Error", "The server did not return a certificate DN")
             if isinstance(response, dict)
@@ -195,9 +177,7 @@ def create_certificate(
         )
         raise ActionFailure(f"Failed to create certificate. Server response: {error}")
 
-    soar.set_summary(
-        CreateCertificateSummary(status="Successfully created certificate")
-    )
+    soar.set_summary(CreateCertificateSummary(status="Successfully created certificate"))
     soar.set_message("Successfully created certificate")
     return CreateCertificateOutput(
         CertificateDN=response.get("CertificateDN"), Guid=response.get("Guid")

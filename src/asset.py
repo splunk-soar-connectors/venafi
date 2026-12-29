@@ -15,9 +15,7 @@ from soar_sdk.asset import AssetField, BaseAsset, FieldCategory
 
 
 class Asset(BaseAsset):
-    base_url: str = AssetField(
-        description="Venafi API URL", category=FieldCategory.CONNECTIVITY
-    )
+    base_url: str = AssetField(description="Venafi API URL", category=FieldCategory.CONNECTIVITY)
     username: str = AssetField(
         description="Venafi API Username to authenticate with",
         category=FieldCategory.CONNECTIVITY,
