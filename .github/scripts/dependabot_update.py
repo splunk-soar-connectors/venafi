@@ -18,9 +18,9 @@ from __future__ import annotations
 
 import os
 import re
-import tomllib
 from pathlib import Path
 
+import tomllib
 
 ROOT = Path.cwd()
 BASE_ROOT = ROOT / ".workflow-base"
